@@ -29,8 +29,7 @@
   - przy starcie z Fabric/Forge gra automatycznie wczyta `mods/`
 
 ## Mod loader (ważne)
-- Priorytet: **Fabric**.
-- Opcjonalnie: **Forge** na starszych wersjach.
+- Priorytet: **Fabric** (Fabric-only: brak Forge/Vanilla).
 
 ## Implicacje dla implementacji backendu
 Obecny launcher jest blocking i używa `println!`, więc pod Tauri potrzeba:

@@ -17,6 +17,9 @@ pub(crate) struct ProfileConfig {
     pub(crate) ram_mb: Option<u32>,
     #[serde(default)]
     pub(crate) extra_jvm_args: Vec<String>,
+    #[serde(default = "default_loader")]
+    pub(crate) loader: String,
+    pub(crate) loader_main_class: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -32,8 +35,6 @@ pub(crate) struct ManifestVersion {
 
 #[derive(Deserialize)]
 pub(crate) struct VersionJson {
-    #[serde(rename = "mainClass")]
-    pub main_class: String,
     pub downloads: VersionDownloads,
     pub libraries: Vec<Library>,
     #[serde(rename = "assetIndex")]
@@ -86,4 +87,8 @@ pub(crate) struct Rule {
 pub(crate) struct OsRule {
     pub name: Option<String>,
     pub arch: Option<String>,
+}
+
+fn default_loader() -> String {
+    "fabric".to_string()
 }

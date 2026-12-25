@@ -57,6 +57,10 @@ pub(crate) fn ensure_default_config(
             i += 2;
             continue;
         }
+        if args[i] == "--offline" {
+            i += 1;
+            continue;
+        }
         pos.push(args[i].as_str());
         i += 1;
     }
@@ -79,6 +83,8 @@ pub(crate) fn ensure_default_config(
             username: "Gracz".to_string(),
             ram_mb: Some(launcher_cfg.default_ram_mb),
             extra_jvm_args: Vec::new(),
+            loader: "fabric".to_string(),
+            loader_main_class: None,
         };
         write_json_atomic(&profile_cfg_path, &cfg)?;
         cfg
@@ -92,132 +98,4 @@ pub(crate) fn ensure_default_config(
     }
 
     Ok((launcher_cfg, profile_cfg, profile_id))
-}
-
-#[derive(Clone, Debug)]
-#[allow(dead_code)]
-pub(crate) struct ProfileSummary {
-    pub profile_id: String,
-    pub name: String,
-    pub version: String,
-    pub username: String,
-    pub ram_mb: Option<u32>,
-}
-
-#[allow(dead_code)]
-pub(crate) fn load_launcher_config(root_dir: &Path) -> Result<LauncherConfig, String> {
-    let launcher_cfg_path = root_dir.join("launcher.json");
-    if launcher_cfg_path.exists() {
-        let raw = fs::read_to_string(&launcher_cfg_path).map_err(|e| e.to_string())?;
-        return serde_json::from_str(&raw).map_err(|e| e.to_string());
-    }
-
-    let cfg = LauncherConfig {
-        active_profile: "default".to_string(),
-        default_ram_mb: 2048,
-        java_bin: default_java_bin(),
-    };
-    write_json_atomic(&launcher_cfg_path, &cfg)?;
-    Ok(cfg)
-}
-
-#[allow(dead_code)]
-pub(crate) fn load_profile_config(
-    root_dir: &Path,
-    profile_id: &str,
-    launcher_cfg: &LauncherConfig,
-) -> Result<ProfileConfig, String> {
-    let profile_dir = root_dir.join("profiles").join(profile_id);
-    let profile_cfg_path = profile_dir.join("profile.json");
-
-    if profile_cfg_path.exists() {
-        let raw = fs::read_to_string(&profile_cfg_path).map_err(|e| e.to_string())?;
-        return serde_json::from_str(&raw).map_err(|e| e.to_string());
-    }
-
-    let cfg = ProfileConfig {
-        name: format!("Profil {profile_id}"),
-        version: "1.21.4".to_string(),
-        username: "Gracz".to_string(),
-        ram_mb: Some(launcher_cfg.default_ram_mb),
-        extra_jvm_args: Vec::new(),
-    };
-
-    write_json_atomic(&profile_cfg_path, &cfg)?;
-    Ok(cfg)
-}
-
-#[allow(dead_code)]
-pub(crate) fn list_profiles(root_dir: &Path) -> Result<Vec<ProfileSummary>, String> {
-    let launcher_cfg = load_launcher_config(root_dir)?;
-    let profiles_root = root_dir.join("profiles");
-
-    let entries = if profiles_root.exists() {
-        fs::read_dir(&profiles_root).map_err(|e| e.to_string())?
-    } else {
-        return Ok(Vec::new());
-    };
-
-    let mut out: Vec<ProfileSummary> = Vec::new();
-    for entry in entries {
-        let entry = entry.map_err(|e| e.to_string())?;
-        let file_name = entry.file_name();
-        let profile_id = file_name.to_string_lossy().to_string();
-        if !entry.path().is_dir() {
-            continue;
-        }
-
-        let profile_cfg = load_profile_config(root_dir, &profile_id, &launcher_cfg)?;
-        out.push(ProfileSummary {
-            profile_id,
-            name: profile_cfg.name,
-            version: profile_cfg.version,
-            username: profile_cfg.username,
-            ram_mb: profile_cfg.ram_mb,
-        });
-    }
-
-    // Stable ordering for UI.
-    out.sort_by(|a, b| a.profile_id.cmp(&b.profile_id));
-    Ok(out)
-}
-
-#[allow(dead_code)]
-pub(crate) fn get_active_profile_id(root_dir: &Path) -> Result<String, String> {
-    let launcher_cfg = load_launcher_config(root_dir)?;
-    Ok(launcher_cfg.active_profile)
-}
-
-#[allow(dead_code)]
-pub(crate) fn set_active_profile_id(root_dir: &Path, profile_id: &str) -> Result<(), String> {
-    let mut launcher_cfg = load_launcher_config(root_dir)?;
-    launcher_cfg.active_profile = profile_id.to_string();
-    let launcher_cfg_path = root_dir.join("launcher.json");
-    write_json_atomic(&launcher_cfg_path, &launcher_cfg)
-}
-
-#[allow(dead_code)]
-pub(crate) fn load_profile_summary(
-    root_dir: &Path,
-    profile_id: &str,
-) -> Result<ProfileSummary, String> {
-    let launcher_cfg = load_launcher_config(root_dir)?;
-    let profile_cfg = load_profile_config(root_dir, profile_id, &launcher_cfg)?;
-    Ok(ProfileSummary {
-        profile_id: profile_id.to_string(),
-        name: profile_cfg.name,
-        version: profile_cfg.version,
-        username: profile_cfg.username,
-        ram_mb: profile_cfg.ram_mb,
-    })
-}
-
-fn _avoid_unused_warning_for_profile_summary() {
-    let _ = ProfileSummary {
-        profile_id: String::new(),
-        name: String::new(),
-        version: String::new(),
-        username: String::new(),
-        ram_mb: None,
-    };
 }
