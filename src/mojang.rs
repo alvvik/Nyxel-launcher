@@ -1,0 +1,89 @@
+use serde::{Deserialize, Serialize};
+
+pub const MANIFEST_URL: &str = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
+
+#[derive(Serialize, Deserialize)]
+pub(crate) struct LauncherConfig {
+    pub(crate) active_profile: String,
+    pub(crate) default_ram_mb: u32,
+    pub(crate) java_bin: String,
+}
+
+#[derive(Serialize, Deserialize)]
+pub(crate) struct ProfileConfig {
+    pub(crate) name: String,
+    pub(crate) version: String,
+    pub(crate) username: String,
+    pub(crate) ram_mb: Option<u32>,
+    #[serde(default)]
+    pub(crate) extra_jvm_args: Vec<String>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Manifest {
+    pub versions: Vec<ManifestVersion>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct ManifestVersion {
+    pub id: String,
+    pub url: String,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct VersionJson {
+    #[serde(rename = "mainClass")]
+    pub main_class: String,
+    pub downloads: VersionDownloads,
+    pub libraries: Vec<Library>,
+    #[serde(rename = "assetIndex")]
+    pub asset_index: Option<AssetIndex>,
+    #[serde(rename = "minecraftArguments")]
+    pub minecraft_arguments: Option<String>,
+    pub arguments: Option<Arguments>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct VersionDownloads {
+    pub client: DownloadArtifact,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct DownloadArtifact {
+    pub url: String,
+    pub path: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct AssetIndex {
+    pub id: String,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Arguments {
+    pub game: Vec<serde_json::Value>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Library {
+    pub downloads: Option<LibraryDownloads>,
+    pub rules: Option<Vec<Rule>>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct LibraryDownloads {
+    pub artifact: Option<DownloadArtifact>,
+    pub classifiers: Option<std::collections::BTreeMap<String, DownloadArtifact>>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct Rule {
+    pub action: String,
+    pub os: Option<OsRule>,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct OsRule {
+    pub name: Option<String>,
+    pub arch: Option<String>,
+}
