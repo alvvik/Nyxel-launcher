@@ -8,6 +8,6 @@ mod mojang;
 mod natives;
 mod os;
 
-fn main() -> Result<(), String> {
+pub fn run() -> Result<(), String> {
     launcher::run()
 }

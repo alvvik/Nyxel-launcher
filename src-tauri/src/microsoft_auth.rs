@@ -11,8 +11,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use base64::{
-    engine::general_purpose::{URL_SAFE, URL_SAFE_NO_PAD},
     Engine as _,
+    engine::general_purpose::{URL_SAFE, URL_SAFE_NO_PAD},
 };
 use rand::RngCore;
 use sha2::{Digest, Sha256};
@@ -25,48 +25,10 @@ const SUCCESS_HTML: &str = r#"<!DOCTYPE html>
 <head>
   <meta charset="utf-8" />
   <title>Nyxel Launcher</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #14141b;
-      color: #e6e6f0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-    }
-    .card {
-      background: #1e1e2a;
-      border: 1px solid #2e2e42;
-      border-radius: 16px;
-      padding: 36px 44px;
-      text-align: center;
-      max-width: 420px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
-    }
-    .icon {
-      width: 52px;
-      height: 52px;
-      margin: 0 auto 18px;
-      border-radius: 50%;
-      background: rgba(74, 222, 128, 0.15);
-      color: #4ade80;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-    }
-    h1 { font-size: 20px; margin-bottom: 8px; }
-    p { font-size: 14px; color: #9a9ab3; line-height: 1.5; }
-  </style>
+
 </head>
 <body>
-  <div class="card">
-    <div class="icon">✓</div>
-    <h1>Zalogowano pomyślnie</h1>
-    <p>Możesz już zamknąć tę kartę i wrócić do <strong>Nyxel Launcher</strong>.</p>
-  </div>
+<h1>Mozesz zamknac juz to okno</h1>  
 </body>
 </html>"#;
 
@@ -83,48 +45,10 @@ fn error_html(message: &str) -> String {
 <head>
   <meta charset="utf-8" />
   <title>Nyxel Launcher — Błąd</title>
-  <style>
-    * {{ box-sizing: border-box; margin: 0; padding: 0; }}
-    body {{
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #14141b;
-      color: #e6e6f0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 100vh;
-    }}
-    .card {{
-      background: #1e1e2a;
-      border: 1px solid #422e36;
-      border-radius: 16px;
-      padding: 36px 44px;
-      text-align: center;
-      max-width: 460px;
-      box-shadow: 0 20px 40px rgba(0,0,0,0.45);
-    }}
-    .icon {{
-      width: 52px;
-      height: 52px;
-      margin: 0 auto 18px;
-      border-radius: 50%;
-      background: rgba(248, 113, 113, 0.15);
-      color: #f87171;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 26px;
-    }}
-    h1 {{ font-size: 20px; margin-bottom: 8px; }}
-    p {{ font-size: 14px; color: #b4a8b0; line-height: 1.5; word-break: break-word; }}
-  </style>
+  
 </head>
 <body>
-  <div class="card">
-    <div class="icon">!</div>
-    <h1>Logowanie nieudane</h1>
-    <p>{escaped}</p>
-  </div>
+<h1>Wystapil blad</h1> 
 </body>
 </html>"#
     )
@@ -601,7 +525,7 @@ fn minecraft_profile(
     client: &Client,
     mc_access_token: &str,
 ) -> Result<(String, String), AuthError> {
-    let url = "https://api.minecraftservices.com/minecraft/profile";
+    let url = "https://.minecraftservices.com/minecraft/profile";
 
     let resp = client.get(url).bearer_auth(mc_access_token).send()?;
     if !resp.status().is_success() {
