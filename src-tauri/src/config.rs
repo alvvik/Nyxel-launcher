@@ -99,3 +99,56 @@ pub(crate) fn ensure_default_config(
 
     Ok((launcher_cfg, profile_cfg, profile_id))
 }
+
+pub(crate) fn ensure_config_with_overrides(
+    root_dir: &Path,
+    profile_id_override: Option<String>,
+    version_override: Option<String>,
+    username_override: Option<String>,
+) -> Result<(LauncherConfig, ProfileConfig, String), String> {
+    let launcher_cfg_path = root_dir.join("launcher.json");
+    let launcher_cfg = if launcher_cfg_path.exists() {
+        let raw = fs::read_to_string(&launcher_cfg_path).map_err(|e| e.to_string())?;
+        serde_json::from_str(&raw).map_err(|e| e.to_string())?
+    } else {
+        let cfg = LauncherConfig {
+            active_profile: "default".to_string(),
+            default_ram_mb: 2048,
+            java_bin: default_java_bin(),
+        };
+        write_json_atomic(&launcher_cfg_path, &cfg)?;
+        cfg
+    };
+
+    let profile_id = profile_id_override
+        .unwrap_or_else(|| launcher_cfg.active_profile.clone());
+
+    let profile_dir = root_dir.join("profiles").join(&profile_id);
+    let profile_cfg_path = profile_dir.join("profile.json");
+
+    let mut profile_cfg = if profile_cfg_path.exists() {
+        let raw = fs::read_to_string(&profile_cfg_path).map_err(|e| e.to_string())?;
+        serde_json::from_str(&raw).map_err(|e| e.to_string())?
+    } else {
+        let cfg = ProfileConfig {
+            name: format!("Profil {profile_id}"),
+            version: "1.21.4".to_string(),
+            username: "Gracz".to_string(),
+            ram_mb: Some(launcher_cfg.default_ram_mb),
+            extra_jvm_args: Vec::new(),
+            loader: "fabric".to_string(),
+            loader_main_class: None,
+        };
+        write_json_atomic(&profile_cfg_path, &cfg)?;
+        cfg
+    };
+
+    if let Some(ver_override) = version_override {
+        profile_cfg.version = ver_override;
+    }
+    if let Some(username_override) = username_override {
+        profile_cfg.username = username_override;
+    }
+
+    Ok((launcher_cfg, profile_cfg, profile_id))
+}

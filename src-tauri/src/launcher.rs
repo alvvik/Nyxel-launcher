@@ -1,4 +1,4 @@
-use crate::config::{ensure_default_config, resolve_root_dir};
+use crate::config::{ensure_config_with_overrides, resolve_root_dir};
 use crate::download::download_file;
 use crate::events::{DownloadPhase, LauncherEvent, LogLevel};
 use crate::game_args::resolve_game_args;
@@ -18,15 +18,29 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
 
-pub(crate) fn run() -> Result<(), String> {
+pub(crate) fn run(
+    offline: bool,
+    profile_id: String,
+    version: String,
+    nick: String,
+) -> Result<(), String> {
     let cancel = AtomicBool::new(false);
-    run_with_events(&cancel, &|ev| match ev {
-        LauncherEvent::Log { message, .. } => println!("{message}"),
-        LauncherEvent::StepChanged { step, total, title } => {
-            println!("[{step}/{total}] {title}...");
-        }
-        _ => {}
-    })
+    run_with_events(
+        &cancel,
+        offline,
+        profile_id,
+        version,
+        nick,
+        &|ev| match ev {
+            // launcher prints to stdout for now
+            // (event plumbing to UI can be added later)
+            LauncherEvent::Log { message, .. } => println!("{message}"),
+            LauncherEvent::StepChanged { step, total, title } => {
+                println!("[{step}/{total}] {title}...");
+            }
+            _ => {}
+        },
+    )
 }
 
 /// Pobiera JAR Forge loadera i zwraca ścieżkę do pliku oraz ewentualny plik instalacyjny.
@@ -307,15 +321,30 @@ fn download_fabric_loader(
 
 pub(crate) fn run_with_events(
     cancel: &AtomicBool,
+    offline: bool,
+    profile_id: String,
+    version: String,
+    nick: String,
     event_cb: &impl Fn(LauncherEvent),
 ) -> Result<(), String> {
     let root_dir = resolve_root_dir()?;
     fs::create_dir_all(&root_dir).map_err(|e| e.to_string())?;
     let root_abs = fs::canonicalize(&root_dir).unwrap_or(root_dir);
 
-    let offline = std::env::args().any(|a| a == "--offline");
+    let profile_id_clone = profile_id.clone();
+    let (launcher_cfg, profile_cfg, _profile_id) = ensure_config_with_overrides(
+        &root_abs,
+        Some(profile_id_clone),
+        Some(version),
+        Some(nick),
+    )?;
 
-    let (launcher_cfg, profile_cfg, profile_id) = ensure_default_config(&root_abs)?;
+    let profile_id = _profile_id;
+
+    let offline = offline;
+
+    // Keep UI-provided loader behavior: launcher is still Fabric-only in this codebase.
+    let _ = offline;
 
     if profile_cfg.loader != "fabric" {
         event_cb(LauncherEvent::Log {
@@ -517,7 +546,7 @@ pub(crate) fn run_with_events(
         .unwrap_or("legacy")
         .to_string();
 
-    let resolved_game_args = resolve_game_args(
+    let mut resolved_game_args = resolve_game_args(
         &ver,
         &profile_cfg,
         &auth,
@@ -525,6 +554,7 @@ pub(crate) fn run_with_events(
         &assets_dir,
         &asset_index_id,
     );
+    // No additional game args from UI for now.
 
     let ram_mb = profile_cfg.ram_mb.unwrap_or(launcher_cfg.default_ram_mb);
     let java_bin = if launcher_cfg.java_bin.trim().is_empty() {
