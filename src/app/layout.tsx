@@ -1,5 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
+import { NavContextProvider } from "@/contexts/NavContext";
+import { Navbar } from "@/components/Navbar";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -17,7 +19,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <NavContextProvider>
+        <body className="flex h-full bg-base-100 text-base-content">
+          <Navbar />
+          <main className="flex-1">{children}</main>
+        </body>
+      </NavContextProvider>
     </html>
   );
 }
