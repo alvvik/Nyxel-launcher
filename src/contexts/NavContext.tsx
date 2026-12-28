@@ -2,11 +2,11 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Cpu, Home } from "lucide-react";
+import { Home, Settings } from "lucide-react";
 
 export const navSteps = [
-  { id: "welcome", label: <Home />, path: "/" },
-  { id: "systemSetup", label: <Cpu />, path: "/systemsetup" },
+  { id: "mainPage", label: <Home />, path: "/" },
+  { id: "settings", label: <Settings />, path: "/settings" },
 ] as const;
 
 export type NavStepId = (typeof navSteps)[number]["id"];
@@ -20,20 +20,13 @@ type NavContextValue = {
 
 const NavContext = createContext<NavContextValue | null>(null);
 
-export function NavContextProvider({
-  children,
-}: {
-  children: ReactNode;
-}) {
+export function NavContextProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const currentIndex = navSteps.findIndex((s) => s.path === pathname);
-  const currentStep =
-    currentIndex >= 0 ? navSteps[currentIndex] : undefined;
+  const currentStep = currentIndex >= 0 ? navSteps[currentIndex] : undefined;
 
   return (
-    <NavContext.Provider
-      value={{ steps: navSteps, currentStep, currentIndex }}
-    >
+    <NavContext.Provider value={{ steps: navSteps, currentStep, currentIndex }}>
       {children}
     </NavContext.Provider>
   );
