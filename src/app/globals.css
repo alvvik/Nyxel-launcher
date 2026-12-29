@@ -18,6 +18,7 @@
   --color-border: var(--border);
   --color-muted: var(--muted);
   --color-accent: var(--accent);
+  --color-glow: var(--accent-glow);
 }
 html,
 body {
