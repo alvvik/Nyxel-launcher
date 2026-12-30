@@ -2,10 +2,11 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { Home, Settings } from "lucide-react";
+import { Boxes, Home, Settings } from "lucide-react";
 
 export const navSteps = [
   { id: "mainPage", label: <Home />, path: "/" },
+  { id: "profile", label: <Boxes />, path: "/profile" },
   { id: "settings", label: <Settings />, path: "/settings" },
 ] as const;
 
