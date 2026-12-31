@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function Home() {
   const [minRamMb, setMinRamMb] = useState<number>(2048);
@@ -9,9 +9,21 @@ export default function Home() {
   const [dataDir, setDataDir] = useState<string>("~/Nyxel-launcher");
 
   const [developerMode, setDeveloperMode] = useState<boolean>(false);
-  const [verboseLogs, setVerboseLogs] = useState<boolean>(false);
   const [offlineMode, setOfflineMode] = useState<boolean>(false);
   const [customJavaBin, setCustomJavaBin] = useState<string>("");
+  const [ready, setReady] = useState<boolean>(false);
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDeveloperMode(localStorage.getItem("nyxel:developerMode") === "true");
+    setOfflineMode(localStorage.getItem("nyxel:offlineMode") === "true");
+    setReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!ready) return;
+    localStorage.setItem("nyxel:developerMode", String(developerMode));
+  }, [developerMode, ready]);
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-background text-foreground">
