@@ -246,6 +246,16 @@ pub async fn launch_profile(
 }
 
 #[tauri::command]
+pub fn kill_profile() -> Result<(), String> {
+    launcher::kill_game()
+}
+
+#[tauri::command]
+pub fn get_active_profile() -> Result<Option<String>, String> {
+    Ok(launcher::get_game_profile_id())
+}
+
+#[tauri::command]
 pub fn update_profile(
     app: AppHandle,
     id: String,

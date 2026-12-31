@@ -17,6 +17,19 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::Ordering;
+use std::sync::Mutex;
+
+static GAME_CHILD_PID: Mutex<Option<u32>> = Mutex::new(None);
+static GAME_PROFILE_ID: Mutex<Option<String>> = Mutex::new(None);
+
+pub(crate) fn set_game_profile_id(id: Option<String>) {
+    let mut guard = GAME_PROFILE_ID.lock().unwrap();
+    *guard = id;
+}
+
+pub(crate) fn get_game_profile_id() -> Option<String> {
+    GAME_PROFILE_ID.lock().unwrap().clone()
+}
 
 pub(crate) fn run(
     offline: bool,
@@ -589,9 +602,32 @@ pub(crate) fn run_with_events(
         .stdout(Stdio::inherit())
         .stderr(Stdio::inherit());
 
-    let status = cmd
-        .status()
+    let mut child = cmd
+        .spawn()
         .map_err(|e| format!("Nie udało się odpalić {java_bin}: {e}"))?;
+
+    let pid = child.id();
+
+    {
+        let mut guard = GAME_CHILD_PID.lock().unwrap();
+        *guard = Some(pid);
+    }
+
+    set_game_profile_id(Some(profile_id.clone()));
+
+    event_cb(LauncherEvent::Log {
+        level: LogLevel::Info,
+        message: format!("Gra uruchomiona dla profilu {profile_id} (pid {pid})"),
+    });
+
+    // Wait for the game process to exit, then clear stored state.
+    let status = child.wait().map_err(|e| e.to_string())?;
+
+    {
+        let mut guard = GAME_CHILD_PID.lock().unwrap();
+        *guard = None;
+    }
+    set_game_profile_id(None);
 
     event_cb(LauncherEvent::Log {
         level: LogLevel::Info,
@@ -600,3 +636,34 @@ pub(crate) fn run_with_events(
 
     Ok(())
 }
+
+pub(crate) fn kill_game() -> Result<(), String> {
+    let pid_opt = {
+        let mut guard = GAME_CHILD_PID.lock().unwrap();
+        guard.take()
+    };
+
+    if let Some(pid) = pid_opt {
+        let status = if cfg!(target_os = "windows") {
+            Command::new("taskkill")
+                .args(["/PID", &pid.to_string(), "/F"])
+                .status()
+                .map_err(|e| format!("Nie udało się zabić procesu gry: {e}"))?
+        } else {
+            Command::new("kill")
+                .arg(pid.to_string())
+                .status()
+                .map_err(|e| format!("Nie udało się zabić procesu gry: {e}"))?
+        };
+
+        if status.success() {
+            println!("[nyxel-launcher] Zabito proces gry (pid {pid}).");
+            Ok(())
+        } else {
+            Err(format!("Proces gry (pid {pid}) nie został zabity"))
+        }
+    } else {
+        Err("Brak uruchomionego procesu gry".to_string())
+    }
+}
+

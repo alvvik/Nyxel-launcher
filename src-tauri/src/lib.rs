@@ -67,7 +67,9 @@ pub fn run() -> Result<(), String> {
             launch_minecraft,
             profiles::list_profiles,
             profiles::update_profile,
-            profiles::launch_profile
+            profiles::launch_profile,
+            profiles::kill_profile,
+            profiles::get_active_profile
         ])
         .plugin(tauri_plugin_log::Builder::new().build())
         .run(tauri::generate_context!())

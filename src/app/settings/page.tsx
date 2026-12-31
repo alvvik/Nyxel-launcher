@@ -168,8 +168,6 @@ export default function Home() {
                 </div>
                 <button
                   type="button"
-                  role="switch"
-                  aria-checked={offlineMode}
                   onClick={() => setOfflineMode(!offlineMode)}
                   className={
                     "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus:outline-none " +
