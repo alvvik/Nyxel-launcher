@@ -11,15 +11,5 @@ export type UpdateProfileInput = {
 export async function updateProfile(
   input: UpdateProfileInput,
 ): Promise<Modpack> {
-  try {
-    return {
-      id: input.id || "1",
-      name: input.name || "Vanilla",
-      version: input.version || "26.4.1",
-      loader: input.loader || "Fabric",
-      modCount: 12,
-    };
-  } catch {
-    return { ...input, modCount: 0 };
-  }
+  return await invoke<Modpack>("update_profile", input);
 }

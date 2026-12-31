@@ -1,13 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Play, Plus, Settings } from "lucide-react";
 
 import { getModpacks, type Modpack } from "@/utils/modpacks/getModpacks";
 import EditProfileModal from "@/components/profile/modal";
 
 export default function Home() {
-  const [modPacks, setModPacks] = useState<Modpack[]>(getModpacks());
+  const [modPacks, setModPacks] = useState<Modpack[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const profiles = await getModpacks();
+        if (!cancelled) setModPacks(profiles);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-background text-foreground">
@@ -16,7 +34,7 @@ export default function Home() {
           <div className="flex items-baseline gap-3">
             <h1 className="text-xl font-semibold tracking-tight">Instances</h1>
             <span className="text-xs text-muted tabular-nums">
-              {modPacks.length} profiles
+              {loading ? "Loading..." : `${modPacks.length} profiles`}
             </span>
           </div>
 

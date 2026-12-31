@@ -30,8 +30,13 @@ const modPacks: Modpack[] = [
   },
 ];
 
-export function getModpacks(): Modpack[] {
-  /*call to rust to get profiles in files. Now returning hardcoded to show ui
-   */
-  return modPacks;
+export async function getModpacks(): Promise<Modpack[]> {
+  try {
+    // When running inside Tauri, fetch real profiles from filesystem.
+    const { invoke } = await import("@tauri-apps/api/core");
+    return await invoke<Modpack[]>("list_profiles");
+  } catch {
+    // Fallback for non-Tauri environments (e.g. Next dev server).
+    return modPacks;
+  }
 }

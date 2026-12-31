@@ -7,6 +7,7 @@ mod microsoft_auth;
 mod mojang;
 mod natives;
 mod os;
+mod profiles;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -63,7 +64,9 @@ pub fn run() -> Result<(), String> {
     tauri::Builder::default()
         .invoke_handler(tauri::generate_handler![
             get_launcher_defaults,
-            launch_minecraft
+            launch_minecraft,
+            profiles::list_profiles,
+            profiles::update_profile
         ])
         .plugin(tauri_plugin_log::Builder::new().build())
         .run(tauri::generate_context!())
