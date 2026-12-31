@@ -10,6 +10,7 @@ export default function Home() {
 
   const [developerMode, setDeveloperMode] = useState<boolean>(false);
   const [offlineMode, setOfflineMode] = useState<boolean>(false);
+  const [offlineNick, setOfflineNick] = useState<string>("Player");
   const [customJavaBin, setCustomJavaBin] = useState<string>("");
   const [ready, setReady] = useState<boolean>(false);
 
@@ -17,13 +18,16 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDeveloperMode(localStorage.getItem("nyxel:developerMode") === "true");
     setOfflineMode(localStorage.getItem("nyxel:offlineMode") === "true");
+    setOfflineNick(localStorage.getItem("nyxel:offlineNick") ?? "Player");
     setReady(true);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
     localStorage.setItem("nyxel:developerMode", String(developerMode));
-  }, [developerMode, ready]);
+    localStorage.setItem("nyxel:offlineMode", String(offlineMode));
+    localStorage.setItem("nyxel:offlineNick", offlineNick);
+  }, [developerMode, offlineMode, offlineNick, ready]);
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-background text-foreground">
@@ -182,6 +186,24 @@ export default function Home() {
                   />
                 </button>
               </div>
+
+              {offlineMode && (
+                <div className="grid gap-4 py-6 sm:grid-cols-[1fr_minmax(320px,560px)] sm:items-center">
+                  <div>
+                    <h2 className="text-sm font-medium">Offline nick</h2>
+                    <p className="text-xs text-muted">
+                      Nick used in offline mode.
+                    </p>
+                  </div>
+                  <input
+                    spellCheck={false}
+                    className="w-full select-text rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none"
+                    value={offlineNick}
+                    onChange={(e) => setOfflineNick(e.target.value)}
+                    placeholder="Player"
+                  />
+                </div>
+              )}
 
               <div className="grid gap-4 py-6 sm:grid-cols-[1fr_minmax(320px,560px)] sm:items-center">
                 <div>

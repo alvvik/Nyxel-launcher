@@ -206,7 +206,12 @@ pub fn list_profiles(app: AppHandle) -> Result<Vec<Modpack>, String> {
 }
 
 #[tauri::command]
-pub async fn launch_profile(app: AppHandle, id: String) -> Result<(), String> {
+pub async fn launch_profile(
+    app: AppHandle,
+    id: String,
+    offline: bool,
+    nick: String,
+) -> Result<(), String> {
     if LAUNCH_PROFILE_IN_PROGRESS.swap(true, Ordering::SeqCst) {
         return Err("Minecraft is already launching".to_string());
     }
@@ -223,10 +228,14 @@ pub async fn launch_profile(app: AppHandle, id: String) -> Result<(), String> {
     let cfg: mojang::ProfileConfig = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
 
     let version = cfg.version.clone();
-    let nick = cfg.username.clone();
+    let nick = if offline {
+        nick
+    } else {
+        cfg.username.clone()
+    };
 
     std::thread::spawn(move || {
-        let res = launcher::run(false, id, version, nick);
+        let res = launcher::run(offline, id, version, nick);
         if let Err(e) = res {
             eprintln!("[nyxel-launcher] launch_profile failed: {e}");
         }
