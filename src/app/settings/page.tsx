@@ -8,6 +8,11 @@ export default function Home() {
   const [jvmFlags, setJvmFlags] = useState<string>("");
   const [dataDir, setDataDir] = useState<string>("~/Nyxel-launcher");
 
+  const [developerMode, setDeveloperMode] = useState<boolean>(false);
+  const [verboseLogs, setVerboseLogs] = useState<boolean>(false);
+  const [offlineMode, setOfflineMode] = useState<boolean>(false);
+  const [customJavaBin, setCustomJavaBin] = useState<string>("");
+
   return (
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-background text-foreground">
       <div className="w-full px-10 py-10">
@@ -114,11 +119,76 @@ export default function Home() {
             <button
               type="button"
               disabled={true}
-              className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground transition hover:bg-surface-hover  disabled:cursor-not-allowed "
+              className="rounded-lg border border-border bg-surface px-4 py-2 text-xs font-medium text-foreground transition hover:bg-surface-hover disabled:cursor-not-allowed"
             >
               Verify files
             </button>
           </div>
+
+          <div className="grid gap-4 py-6 sm:grid-cols-[1fr_auto] sm:items-center">
+            <div>
+              <h2 className="text-sm font-medium">Developer mode</h2>
+              <p className="text-xs text-muted">
+                Enables extra debug controls.
+              </p>
+            </div>
+            <button
+              type="button"
+              className="rounded-lg border border-border bg-red-500 px-4 py-2 text-xs font-medium text-foreground transition hover:bg-red-600"
+              onClick={() => setDeveloperMode(!developerMode)}
+            >
+              {developerMode ? "Disable" : "Enable"}
+            </button>
+          </div>
+
+          {developerMode && (
+            <div className="divide-y divide-border/60">
+              <div className="grid gap-4 py-6 sm:grid-cols-[1fr_auto] sm:items-center">
+                <div>
+                  <h2 className="text-sm font-medium">Offline mode</h2>
+                  <p className="text-xs text-muted">
+                    Skip online authentication.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={offlineMode}
+                  onClick={() => setOfflineMode(!offlineMode)}
+                  className={
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus:outline-none " +
+                    (offlineMode
+                      ? "border-accent bg-accent"
+                      : "border-border bg-surface")
+                  }
+                >
+                  <span
+                    className={
+                      "inline-block h-4 w-4 rounded-full bg-foreground transition-transform " +
+                      (offlineMode ? "translate-x-6" : "translate-x-1")
+                    }
+                  />
+                </button>
+              </div>
+
+              <div className="grid gap-4 py-6 sm:grid-cols-[1fr_minmax(320px,560px)] sm:items-center">
+                <div>
+                  <h2 className="text-sm font-medium">Custom Java binary</h2>
+                  <p className="text-xs text-muted">
+                    Override detected Java path (experimental).
+                  </p>
+                </div>
+                <input
+                  disabled={true}
+                  spellCheck={false}
+                  className="w-full select-text rounded-lg border border-border bg-surface px-3 py-2 text-xs text-foreground placeholder:text-muted focus:border-accent focus:outline-none cursor-not-allowed"
+                  value={customJavaBin}
+                  onChange={(e) => setCustomJavaBin(e.target.value)}
+                  placeholder="/path/to/java"
+                />
+              </div>
+            </div>
+          )}
         </section>
       </div>
     </div>
