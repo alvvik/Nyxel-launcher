@@ -4,11 +4,14 @@ import { useEffect, useState } from "react";
 import { Play, Plus, Settings } from "lucide-react";
 
 import { getModpacks, type Modpack } from "@/utils/modpacks/getModpacks";
+import { launchProfile } from "@/utils/modpacks/launchProfile";
 import EditProfileModal from "@/components/profile/modal";
 
 export default function Home() {
   const [modPacks, setModPacks] = useState<Modpack[]>([]);
   const [loading, setLoading] = useState(true);
+  const [launchingId, setLaunchingId] = useState<string | null>(null);
+  const [launchError, setLaunchError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,6 +47,12 @@ export default function Home() {
           </button>
         </header>
 
+        {launchError && (
+          <div className="mb-4 rounded-md border border-red-500/30 bg-surface px-3 py-2 text-xs text-red-400">
+            {launchError}
+          </div>
+        )}
+
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {modPacks.map((pack) => (
             <div
@@ -73,9 +82,28 @@ export default function Home() {
                   }
                 />
 
-                <button className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-[#0d0c0b] transition hover:opacity-90">
+                <button
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-[#0d0c0b] transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+                  disabled={launchingId === pack.id}
+                  onClick={async () => {
+                    setLaunchError(null);
+                    setLaunchingId(pack.id);
+                    try {
+                      await launchProfile(pack.id);
+                    } catch (err) {
+                      const message =
+                        err instanceof Error ? err.message : String(err);
+                      setLaunchError(message);
+                      // Keep it simple: console is useful during dev.
+                      // eslint-disable-next-line no-console
+                      console.error(err);
+                    } finally {
+                      setLaunchingId(null);
+                    }
+                  }}
+                >
                   <Play className="h-3 w-3 fill-current" />
-                  Launch
+                  {launchingId === pack.id ? "Launching..." : "Launch"}
                 </button>
               </div>
             </div>

@@ -5,7 +5,31 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 
-use crate::{config, mojang};
+use crate::{config, launcher, mojang};
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+static LAUNCH_PROFILE_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
+
+
+fn app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let app_data_dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?;
+
+    Ok(app_data_dir)
+}
+
+fn read_profile_config(profile_json_path: &std::path::Path) -> Result<mojang::ProfileConfig, String> {
+    let raw = fs::read_to_string(profile_json_path).map_err(|e| e.to_string())?;
+    serde_json::from_str(&raw).map_err(|e| e.to_string())
+}
+
+fn profile_config_path(app: &AppHandle, id: &str) -> Result<PathBuf, String> {
+    Ok(app_data_dir(app)?.join("profiles").join(id).join("profile.json"))
+}
+
 
 fn latest_release_version() -> Result<String, String> {
     let client = reqwest::blocking::Client::new();
@@ -179,6 +203,37 @@ pub fn list_profiles(app: AppHandle) -> Result<Vec<Modpack>, String> {
     out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
 
     Ok(out)
+}
+
+#[tauri::command]
+pub async fn launch_profile(app: AppHandle, id: String) -> Result<(), String> {
+    if LAUNCH_PROFILE_IN_PROGRESS.swap(true, Ordering::SeqCst) {
+        return Err("Minecraft is already launching".to_string());
+    }
+
+    let profile_dir = profiles_root(&app)?.join(&id);
+    let profile_json_path = profile_dir.join("profile.json");
+
+    if !profile_json_path.exists() {
+        LAUNCH_PROFILE_IN_PROGRESS.store(false, Ordering::SeqCst);
+        return Err(format!("profile.json not found for profile '{id}'"));
+    }
+
+    let raw = fs::read_to_string(&profile_json_path).map_err(|e| e.to_string())?;
+    let cfg: mojang::ProfileConfig = serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+
+    let version = cfg.version.clone();
+    let nick = cfg.username.clone();
+
+    std::thread::spawn(move || {
+        let res = launcher::run(false, id, version, nick);
+        if let Err(e) = res {
+            eprintln!("[nyxel-launcher] launch_profile failed: {e}");
+        }
+        LAUNCH_PROFILE_IN_PROGRESS.store(false, Ordering::SeqCst);
+    });
+
+    Ok(())
 }
 
 #[tauri::command]

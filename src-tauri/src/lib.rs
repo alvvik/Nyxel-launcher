@@ -66,7 +66,8 @@ pub fn run() -> Result<(), String> {
             get_launcher_defaults,
             launch_minecraft,
             profiles::list_profiles,
-            profiles::update_profile
+            profiles::update_profile,
+            profiles::launch_profile
         ])
         .plugin(tauri_plugin_log::Builder::new().build())
         .run(tauri::generate_context!())
