@@ -94,9 +94,6 @@ export default function Home() {
                       const message =
                         err instanceof Error ? err.message : String(err);
                       setLaunchError(message);
-                      // Keep it simple: console is useful during dev.
-                      // eslint-disable-next-line no-console
-                      console.error(err);
                     } finally {
                       setLaunchingId(null);
                     }
