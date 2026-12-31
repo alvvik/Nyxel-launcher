@@ -1,8 +1,13 @@
+"use client";
+
+import { useState } from "react";
 import { Play, Plus, Settings } from "lucide-react";
-import { getModpacks } from "@/utils/modpacks/getModpacks";
+
+import { getModpacks, type Modpack } from "@/utils/modpacks/getModpacks";
+import EditProfileModal from "@/components/profile/modal";
 
 export default function Home() {
-  const modPacks = getModpacks();
+  const [modPacks, setModPacks] = useState<Modpack[]>(getModpacks());
 
   return (
     <div className="flex h-full flex-1 flex-col overflow-y-auto bg-background text-foreground">
@@ -36,9 +41,20 @@ export default function Home() {
               </div>
 
               <div className="flex items-center justify-end gap-2">
-                <button className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border text-muted transition hover:bg-background hover:text-foreground">
-                  <Settings className="h-3.5 w-3.5" />
-                </button>
+                <EditProfileModal
+                  pack={pack}
+                  onSaved={(updated) => {
+                    setModPacks((prev) =>
+                      prev.map((p) => (p.id === updated.id ? updated : p)),
+                    );
+                  }}
+                  trigger={
+                    <button className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border text-muted transition hover:bg-background hover:text-foreground">
+                      <Settings className="h-3.5 w-3.5" />
+                    </button>
+                  }
+                />
+
                 <button className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-[#0d0c0b] transition hover:opacity-90">
                   <Play className="h-3 w-3 fill-current" />
                   Launch
