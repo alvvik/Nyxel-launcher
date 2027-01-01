@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "nyxel-launcher",
   "version": "0.1.0",
-  "identifier": "com.tauri.dev",
+  "identifier": "nyxel-launcher",
   "build": {
     "frontendDist": "../out",
     "devUrl": "http://localhost:2877",
@@ -24,6 +24,7 @@
     }
   },
   "bundle": {
+    "license": "LicenseRef-Proprietary",
     "active": true,
     "targets": "all",
     "icon": [
