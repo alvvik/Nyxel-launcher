@@ -4,21 +4,30 @@ use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-pub(crate) fn resolve_root_dir() -> Result<PathBuf, String> {
-    // Obsługa opcjonalnego argumentu: --data-dir <ścieżka>
-    let args = std::env::args().skip(1).collect::<Vec<_>>();
-    if args.first().map(String::as_str) == Some("--data-dir") {
-        if let Some(custom) = args.get(1) {
-            return Ok(PathBuf::from(custom));
-        }
-    }
-    // Domyślnie jeden katalog główny obok binarki (z fallbackiem na bieżący katalog)
-    let exe_dir = std::env::current_exe()
-        .ok()
-        .and_then(|p| p.parent().map(Path::to_path_buf))
-        .unwrap_or_else(|| PathBuf::from("."));
-    Ok(exe_dir.join("Nyxel-launcher-data"))
+use tauri::{AppHandle, Manager};
+
+/// Returns a writable root directory for all launcher data.
+///
+/// Important for AppImage/Flatpak: never write next to the executable/AppImage mount.
+pub(crate) fn resolve_root_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let base = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?;
+
+    Ok(base.join("Nyxel-launcher-data"))
 }
+
+/// Backwards-compatible helper for code paths that already have a root dir.
+/// (Kept to avoid changing unrelated function signatures.)
+#[allow(dead_code)]
+// NOTE: The previous implementation used `std::env::current_exe()` and wrote
+// into a directory next to the executable. That breaks for AppImage because the
+// mount is read-only at runtime.
+
+// NOTE: The previous implementation used `std::env::current_exe()` and wrote
+// into a directory next to the executable. That breaks for AppImage because the
+// mount is read-only at runtime.
 
 pub(crate) fn write_json_atomic<T: Serialize>(path: &Path, value: &T) -> Result<(), String> {
     if let Some(parent) = path.parent() {

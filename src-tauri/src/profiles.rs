@@ -234,12 +234,26 @@ pub async fn launch_profile(
         cfg.username.clone()
     };
 
+    let root_dir = config::resolve_root_dir(&app)?;
+    let root_abs = std::fs::canonicalize(&root_dir).unwrap_or(root_dir);
+
     std::thread::spawn(move || {
-        let res = launcher::run(offline, id, version, nick);
+        struct LaunchProfileStateReset;
+        impl Drop for LaunchProfileStateReset {
+            fn drop(&mut self) {
+                // Must not panic: if the launcher panics, we still need to
+                // release the "already launching" guard so the UI can recover.
+                LAUNCH_PROFILE_IN_PROGRESS.store(false, Ordering::SeqCst);
+            }
+        }
+
+        let _reset_guard = LaunchProfileStateReset;
+
+        let res = launcher::run(offline, root_abs, id, version, nick);
         if let Err(e) = res {
             eprintln!("[nyxel-launcher] launch_profile failed: {e}");
         }
-        LAUNCH_PROFILE_IN_PROGRESS.store(false, Ordering::SeqCst);
+        // reset guard handles state clearing even on panic.
     });
 
     Ok(())

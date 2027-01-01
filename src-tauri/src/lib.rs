@@ -12,6 +12,7 @@ mod profiles;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use serde::Serialize;
+use tauri::AppHandle;
 
 static LAUNCH_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
 
@@ -23,8 +24,8 @@ struct LauncherDefaults {
 }
 
 #[tauri::command(rename_all = "camelCase")]
-fn get_launcher_defaults() -> Result<LauncherDefaults, String> {
-    let root_dir = config::resolve_root_dir()?;
+fn get_launcher_defaults(app: AppHandle) -> Result<LauncherDefaults, String> {
+    let root_dir = config::resolve_root_dir(&app)?;
     std::fs::create_dir_all(&root_dir).map_err(|e| e.to_string())?;
     let root_abs = std::fs::canonicalize(&root_dir).unwrap_or(root_dir);
 
@@ -40,6 +41,7 @@ fn get_launcher_defaults() -> Result<LauncherDefaults, String> {
 
 #[tauri::command(rename_all = "camelCase")]
 fn launch_minecraft(
+    app: AppHandle,
     offline: bool,
     profile_id: String,
     version: String,
@@ -49,8 +51,11 @@ fn launch_minecraft(
         return Err("Minecraft is already launching".to_string());
     }
 
+    let root_dir = config::resolve_root_dir(&app)?;
+    let root_abs = std::fs::canonicalize(&root_dir).unwrap_or(root_dir);
+
     std::thread::spawn(move || {
-        let res = launcher::run(offline, profile_id, version, nick);
+        let res = launcher::run(offline, root_abs, profile_id, version, nick);
         if let Err(e) = res {
             eprintln!("[nyxel-launcher] launch failed: {e}");
         }

@@ -19,7 +19,7 @@ export default function Home() {
   const [killingId, setKillingId] = useState<string | null>(null);
   const [launchError, setLaunchError] = useState<string | null>(null);
 
-  const gameRunning = activeId !== null;
+  const gameRunning = activeId !== null || killingId !== null;
 
   useEffect(() => {
     let cancelled = false;
@@ -86,7 +86,6 @@ export default function Home() {
     setKillingId(id);
     try {
       await killProfile();
-      setActiveId(null);
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       setLaunchError(message);
@@ -106,7 +105,14 @@ export default function Home() {
             </span>
           </div>
 
-          <button className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground transition hover:bg-background">
+          <button
+            type="button"
+            disabled={gameRunning}
+            className={
+              "inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-border bg-surface px-3 text-xs font-medium text-foreground transition hover:bg-background " +
+              (gameRunning ? "opacity-50 cursor-not-allowed pointer-events-none" : "")
+            }
+          >
             <Plus className="h-3.5 w-3.5" />
             New profile
           </button>
@@ -149,11 +155,11 @@ export default function Home() {
                     <button
                       className={
                         "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-border text-muted transition hover:bg-background hover:text-foreground" +
-                        (gameRunning ? " opacity-50 cursor-not-allowed" : "")
+                        (gameRunning ? " opacity-50 cursor-not-allowed pointer-events-none" : "")
                       }
                       disabled={gameRunning}
-                  
-                    >
+                    aria-disabled={gameRunning}
+                  >
                       <Settings className="h-3.5 w-3.5" />
                     </button>
                   }
@@ -166,7 +172,7 @@ export default function Home() {
                     onClick={() => handleKill(pack.id)}
                   >
                     <Square className="h-3 w-3 fill-current" />
-                    {killingId === pack.id ? "Stop..." : "Stop"}
+                    {killingId === pack.id ? "Killing..." : "Kill Game"}
                   </button>
                 ) : (
                   <button

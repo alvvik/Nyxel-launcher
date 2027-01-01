@@ -180,8 +180,8 @@ export default function Home() {
             <span>
               {gameRunning
                 ? stopping
-                  ? "Stopping..."
-                  : `Stop ${runningProfile?.name ?? "game"}`
+                  ? "Killing..."
+                  : `Kill ${runningProfile?.name ?? "game"}`
                 : launching
                   ? "Launching..."
                   : "Launch Game"}
@@ -193,8 +193,10 @@ export default function Home() {
             onValueChange={setSelectedId}
           >
             <Select.Trigger
-              disabled={loading || modPacks.length === 0}
+              disabled={loading || modPacks.length === 0 || gameRunning}
               className="flex h-12 min-w-48 items-center justify-between gap-3 rounded-xl border border-border bg-surface/90 px-4 text-sm font-semibold text-foreground backdrop-blur transition hover:border-accent/60 focus:border-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+              aria-disabled={loading || modPacks.length === 0 || gameRunning}
+
             >
               <Select.Value placeholder="Choose profile" />
               <Select.Icon>

@@ -1,4 +1,4 @@
-use crate::config::{ensure_config_with_overrides, resolve_root_dir};
+use crate::config::ensure_config_with_overrides;
 use crate::download::download_file;
 use crate::events::{DownloadPhase, LauncherEvent, LogLevel};
 use crate::game_args::resolve_game_args;
@@ -23,16 +23,38 @@ static GAME_CHILD_PID: Mutex<Option<u32>> = Mutex::new(None);
 static GAME_PROFILE_ID: Mutex<Option<String>> = Mutex::new(None);
 
 pub(crate) fn set_game_profile_id(id: Option<String>) {
-    let mut guard = GAME_PROFILE_ID.lock().unwrap();
+    let mut guard = GAME_PROFILE_ID
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
     *guard = id;
 }
 
 pub(crate) fn get_game_profile_id() -> Option<String> {
-    GAME_PROFILE_ID.lock().unwrap().clone()
+    GAME_PROFILE_ID
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone()
+}
+
+pub(crate) fn clear_game_state() {
+    {
+        let mut pid_guard = GAME_CHILD_PID
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        *pid_guard = None;
+    }
+
+    {
+        let mut profile_guard = GAME_PROFILE_ID
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        *profile_guard = None;
+    }
 }
 
 pub(crate) fn run(
     offline: bool,
+    root_abs: PathBuf,
     profile_id: String,
     version: String,
     nick: String,
@@ -41,6 +63,7 @@ pub(crate) fn run(
     run_with_events(
         &cancel,
         offline,
+        root_abs,
         profile_id,
         version,
         nick,
@@ -335,14 +358,25 @@ fn download_fabric_loader(
 pub(crate) fn run_with_events(
     cancel: &AtomicBool,
     offline: bool,
+    root_abs: PathBuf,
     profile_id: String,
     version: String,
     nick: String,
     event_cb: &impl Fn(LauncherEvent),
 ) -> Result<(), String> {
-    let root_dir = resolve_root_dir()?;
-    fs::create_dir_all(&root_dir).map_err(|e| e.to_string())?;
-    let root_abs = fs::canonicalize(&root_dir).unwrap_or(root_dir);
+    // Always clear running state on normal completion or panic unwind.
+    // This prevents a "stuck running" UI state after unexpected release-only failures.
+    struct GameStateReset;
+    impl Drop for GameStateReset {
+        fn drop(&mut self) {
+            // Must not panic: if a thread panicked, we still need UI state to recover.
+            clear_game_state();
+        }
+    }
+
+    let _reset_state = GameStateReset;
+
+    fs::create_dir_all(&root_abs).map_err(|e| e.to_string())?;
 
     let profile_id_clone = profile_id.clone();
     let (launcher_cfg, profile_cfg, _profile_id) = ensure_config_with_overrides(
@@ -591,6 +625,8 @@ pub(crate) fn run_with_events(
     });
 
     let mut cmd = Command::new(&java_bin);
+    // Run the game from the instance directory so Minecraft/mods write logs/config
+    // into the writable profile/game folder (not the AppImage mount).
     cmd.current_dir(&game_dir)
         .arg(format!("-Xmx{ram_mb}M"))
         .arg(format!("-Djava.library.path={}", natives_dir.display()))
@@ -604,12 +640,17 @@ pub(crate) fn run_with_events(
 
     let mut child = cmd
         .spawn()
-        .map_err(|e| format!("Nie udało się odpalić {java_bin}: {e}"))?;
+        .map_err(|e| {
+            log::error!("[nyxel-launcher] failed to spawn game: {e}");
+            format!("Nie udało się odpalić {java_bin}: {e}")
+        })?;
 
     let pid = child.id();
 
     {
-        let mut guard = GAME_CHILD_PID.lock().unwrap();
+        let mut guard = GAME_CHILD_PID
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         *guard = Some(pid);
     }
 
@@ -620,26 +661,36 @@ pub(crate) fn run_with_events(
         message: format!("Gra uruchomiona dla profilu {profile_id} (pid {pid})"),
     });
 
-    // Wait for the game process to exit, then clear stored state.
-    let status = child.wait().map_err(|e| e.to_string())?;
+    // Wait for the game process to exit.
+    // `clear_game_state()` is handled by `_reset_state` even if unwinding happens.
+    let status_res = child.wait().map_err(|e| e.to_string());
 
-    {
-        let mut guard = GAME_CHILD_PID.lock().unwrap();
-        *guard = None;
+    // Clear explicitly too (normal completion path).
+    clear_game_state();
+
+    match status_res {
+        Ok(status) => {
+            event_cb(LauncherEvent::Log {
+                level: LogLevel::Info,
+                message: format!("Gra zakończyła działanie z kodem: {status}"),
+            });
+            Ok(())
+        }
+        Err(e) => {
+            event_cb(LauncherEvent::Log {
+                level: LogLevel::Error,
+                message: format!("Gra zakończyła się błędem: {e}"),
+            });
+            Err(e)
+        }
     }
-    set_game_profile_id(None);
-
-    event_cb(LauncherEvent::Log {
-        level: LogLevel::Info,
-        message: format!("Gra zakończyła działanie z kodem: {status}"),
-    });
-
-    Ok(())
 }
 
 pub(crate) fn kill_game() -> Result<(), String> {
     let pid_opt = {
-        let mut guard = GAME_CHILD_PID.lock().unwrap();
+        let mut guard = GAME_CHILD_PID
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         guard.take()
     };
 
@@ -656,6 +707,9 @@ pub(crate) fn kill_game() -> Result<(), String> {
                 .map_err(|e| format!("Nie udało się zabić procesu gry: {e}"))?
         };
 
+        // Regardless of kill() exit status, clear UI-visible state.
+        clear_game_state();
+
         if status.success() {
             println!("[nyxel-launcher] Zabito proces gry (pid {pid}).");
             Ok(())
@@ -663,7 +717,10 @@ pub(crate) fn kill_game() -> Result<(), String> {
             Err(format!("Proces gry (pid {pid}) nie został zabity"))
         }
     } else {
-        Err("Brak uruchomionego procesu gry".to_string())
+        // Inconsistent state: UI may think a game is running, but we have no PID.
+        // Clear UI-visible state so the user can launch again.
+        clear_game_state();
+        Err("Brak uruchomionego procesu gry (brak PID) — wyczyszczono stan UI".to_string())
     }
 }
 
