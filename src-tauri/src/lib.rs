@@ -3,6 +3,7 @@ mod download;
 mod events;
 mod game_args;
 mod launcher;
+mod assets;
 mod microsoft_auth;
 mod mojang;
 mod natives;

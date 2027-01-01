@@ -66,6 +66,17 @@ pub(crate) struct DownloadArtifact {
 #[derive(Deserialize)]
 pub(crate) struct AssetIndex {
     pub id: String,
+
+    // In some Minecraft version.json formats assetIndex includes a direct download URL,
+    // in others it only provides sha1/size.
+    #[serde(default)]
+    pub url: Option<String>,
+
+    #[serde(default)]
+    pub sha1: Option<String>,
+
+    #[serde(default)]
+    pub size: Option<u64>,
 }
 
 #[derive(Deserialize)]

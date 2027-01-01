@@ -1,6 +1,8 @@
 use crate::config::ensure_config_with_overrides;
 use crate::download::download_file;
+use crate::assets::ensure_assets_for_version;
 use crate::events::{DownloadPhase, LauncherEvent, LogLevel};
+
 use crate::game_args::resolve_game_args;
 use crate::microsoft_auth::{get_minecraft_auth, MinecraftAuthData};
 use crate::mojang::MANIFEST_URL;
@@ -478,6 +480,11 @@ pub(crate) fn run_with_events(
 
     let ver_raw = fs::read_to_string(&ver_json_path).map_err(|e| e.to_string())?;
     let ver: VersionJson = serde_json::from_str(&ver_raw).map_err(|e| e.to_string())?;
+
+    // Ensure Minecraft assets (indexes/objects) are present + verified before launching Java.
+    // This is required for voice/sounds and in-game subtitles/text to work reliably,
+    // especially on fresh installs and when running from AppImage.
+    ensure_assets_for_version(&client, cancel, offline, &assets_dir, &ver, event_cb)?;
 
     event_cb(LauncherEvent::StepChanged {
         step: 2,
