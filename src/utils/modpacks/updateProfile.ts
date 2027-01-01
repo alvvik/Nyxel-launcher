@@ -4,8 +4,6 @@ import type { Modpack } from "./getModpacks";
 export type UpdateProfileInput = {
   id: string;
   name: string;
-  loader: string;
-  version: string;
 };
 
 export async function updateProfile(

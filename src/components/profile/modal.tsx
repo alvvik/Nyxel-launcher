@@ -23,8 +23,6 @@ export default function EditProfileModal({
 }: EditProfileModalProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(pack.name);
-  const [loader, setLoader] = useState(pack.loader);
-  const [version, setVersion] = useState(pack.version);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -32,8 +30,6 @@ export default function EditProfileModal({
     setOpen(next);
     if (next) {
       setName(pack.name);
-      setLoader(pack.loader);
-      setVersion(pack.version);
       setError("");
     }
   }
@@ -47,8 +43,6 @@ export default function EditProfileModal({
       const updated = await updateProfile({
         id: pack.id,
         name,
-        loader,
-        version,
       });
       setOpen(false);
       onSaved?.(updated);
@@ -88,20 +82,16 @@ export default function EditProfileModal({
 
             <label className="block space-y-1">
               <span className="text-xs text-muted">Loader</span>
-              <input
-                value={loader}
-                onChange={(e) => setLoader(e.target.value)}
-                className={input}
-              />
+              <div className={`${input} bg-muted cursor-not-allowed`}>
+                {pack.loader}
+              </div>
             </label>
 
             <label className="block space-y-1">
               <span className="text-xs text-muted">Version</span>
-              <input
-                value={version}
-                onChange={(e) => setVersion(e.target.value)}
-                className={input}
-              />
+              <div className={`${input} bg-muted cursor-not-allowed`}>
+                {pack.version}
+              </div>
             </label>
 
             {error && <p className="text-xs text-red-400">{error}</p>}

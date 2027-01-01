@@ -274,8 +274,6 @@ pub fn update_profile(
     app: AppHandle,
     id: String,
     name: String,
-    loader: String,
-    version: String,
 ) -> Result<Modpack, String> {
     let profile_dir = profiles_root(&app)?.join(&id);
 
@@ -293,8 +291,10 @@ pub fn update_profile(
         .ok_or_else(|| "profile.json must be a JSON object".to_string())?;
 
     obj.insert("name".to_string(), serde_json::Value::String(name.clone()));
-    obj.insert("loader".to_string(), serde_json::Value::String(loader.clone()));
-    obj.insert("version".to_string(), serde_json::Value::String(version.clone()));
+
+    // Keep existing version/loader from profile.json — only `name` is editable.
+    let manifest: ProfileJsonMinimal = serde_json::from_value(value.clone())
+        .map_err(|e| e.to_string())?;
 
     config::write_json_atomic(&profile_json_path, &value)?;
 
@@ -303,8 +303,8 @@ pub fn update_profile(
     Ok(Modpack {
         id,
         name,
-        loader,
-        version,
+        loader: manifest.loader,
+        version: manifest.version,
         mod_count,
     })
 }
