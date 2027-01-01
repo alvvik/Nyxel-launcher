@@ -15,7 +15,7 @@ pub(crate) fn resolve_root_dir(app: &AppHandle) -> Result<PathBuf, String> {
         .app_data_dir()
         .map_err(|e| e.to_string())?;
 
-    Ok(base.join("Nyxel-launcher-data"))
+    Ok(base)
 }
 
 /// Backwards-compatible helper for code paths that already have a root dir.
