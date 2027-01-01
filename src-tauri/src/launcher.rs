@@ -603,7 +603,9 @@ pub(crate) fn run_with_events(
     );
     // No additional game args from UI for now.
 
-    let ram_mb = profile_cfg.ram_mb.unwrap_or(launcher_cfg.default_ram_mb);
+    // Memory sliders in UI are treated as global JVM defaults.
+    // We therefore use launcher.json values (not per-profile overrides).
+    let ram_mb = launcher_cfg.default_ram_mb;
     let java_bin = if launcher_cfg.java_bin.trim().is_empty() {
         default_java_bin()
     } else {
@@ -619,8 +621,10 @@ pub(crate) fn run_with_events(
     event_cb(LauncherEvent::Log {
         level: LogLevel::Info,
         message: format!(
-            "[4/4] Start Javy ({java_bin}, {ram_mb}M) dla {} ({})...",
-            auth.username, auth.uuid
+            "[4/4] Start Javy ({java_bin}, Xms{}M, Xmx{ram_mb}M) dla {} ({})...",
+            launcher_cfg.default_xms_mb,
+            auth.username,
+            auth.uuid
         ),
     });
 
@@ -628,6 +632,7 @@ pub(crate) fn run_with_events(
     // Run the game from the instance directory so Minecraft/mods write logs/config
     // into the writable profile/game folder (not the AppImage mount).
     cmd.current_dir(&game_dir)
+        .arg(format!("-Xms{}M", launcher_cfg.default_xms_mb))
         .arg(format!("-Xmx{ram_mb}M"))
         .arg(format!("-Djava.library.path={}", natives_dir.display()))
         .args(&profile_cfg.extra_jvm_args)

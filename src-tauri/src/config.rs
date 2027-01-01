@@ -51,6 +51,7 @@ pub(crate) fn ensure_default_config(
         let cfg = LauncherConfig {
             active_profile: "default".to_string(),
             default_ram_mb: 2048,
+            default_xms_mb: 2048,
             java_bin: default_java_bin(),
         };
         write_json_atomic(&launcher_cfg_path, &cfg)?;
@@ -123,6 +124,7 @@ pub(crate) fn ensure_config_with_overrides(
         let cfg = LauncherConfig {
             active_profile: "default".to_string(),
             default_ram_mb: 2048,
+            default_xms_mb: 2048,
             java_bin: default_java_bin(),
         };
         write_json_atomic(&launcher_cfg_path, &cfg)?;

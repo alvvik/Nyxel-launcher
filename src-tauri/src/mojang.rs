@@ -6,7 +6,15 @@ pub const MANIFEST_URL: &str = "https://piston-meta.mojang.com/mc/game/version_m
 pub(crate) struct LauncherConfig {
     pub(crate) active_profile: String,
     pub(crate) default_ram_mb: u32,
+
+    #[serde(default = "default_xms_mb")]
+    pub(crate) default_xms_mb: u32,
+
     pub(crate) java_bin: String,
+}
+
+fn default_xms_mb() -> u32 {
+    2048
 }
 
 #[derive(Serialize, Deserialize)]
